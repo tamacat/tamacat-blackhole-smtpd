@@ -102,7 +102,11 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          build-args: CORRETTO_VERSION=${{ steps.jdk.outputs.version }}
+          # BUILD_DATE(日付)が変わると `apk upgrade` 層のキャッシュが無効になり、
+          # 前日までにキャッシュされた層のままAlpineの修正を取り逃すことがない。
+          build-args: |
+            CORRETTO_VERSION=${{ steps.jdk.outputs.version }}
+            BUILD_DATE=${{ steps.vars.outputs.build_date }}
           # 常に最新のベースイメージ(amazoncorretto)を取得する。scheduleでは
           # レイヤーキャッシュも使わず完全に再ビルドする(push/PRはキャッシュで高速化)。
           pull: true

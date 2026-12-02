@@ -23,10 +23,13 @@ FROM amazoncorretto:25-alpine3.24
 
 # apk upgrade picks up Alpine security fixes and, through the apk.corretto.aws
 # repository the image already has, a new Corretto release before the image
-# tag itself is refreshed. CI passes the latest Corretto version so that a new
-# release invalidates the cached layer and this step runs again.
+# tag itself is refreshed. CI passes the latest Corretto version and the build
+# date, so a cached layer is reused for one day at most and never across a
+# Corretto release; otherwise Alpine fixes released after the layer was cached
+# would be missed until the next full rebuild.
 ARG CORRETTO_VERSION=unknown
-RUN echo "latest Corretto: ${CORRETTO_VERSION}" \
+ARG BUILD_DATE=unknown
+RUN echo "latest Corretto: ${CORRETTO_VERSION}, build date: ${BUILD_DATE}" \
 	&& apk upgrade --no-cache \
 	&& apk info -v amazon-corretto-25
 
