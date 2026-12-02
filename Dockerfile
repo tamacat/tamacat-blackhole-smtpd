@@ -23,31 +23,15 @@ FROM amazoncorretto:25-alpine3.24
 
 # apk upgrade picks up Alpine security fixes and, through the apk.corretto.aws
 # repository the image already has, a new Corretto release before the image
-# tag itself is refreshed. CI passes the latest Corretto version so that a new
-# release invalidates the cached layer and this step runs again.
+# tag itself is refreshed. CI passes the latest Corretto version and the build
+# date, so a cached layer is reused for one day at most and never across a
+# Corretto release; otherwise Alpine fixes released after the layer was cached
+# would be missed until the next full rebuild.
 ARG CORRETTO_VERSION=unknown
-RUN echo "latest Corretto: ${CORRETTO_VERSION}" \
+ARG BUILD_DATE=unknown
+RUN echo "latest Corretto: ${CORRETTO_VERSION}, build date: ${BUILD_DATE}" \
 	&& apk upgrade --no-cache \
 	&& apk info -v amazon-corretto-25
-
-# Distrust the roots of the compromised eMudhra intermediate CAs
-# (CVE-2026-91403, CVE-2026-114820; https://openjdk.org/emudhra) until a
-# Corretto release that removes them is out; Corretto 25.0.5.0.9 still ships
-# them. Matched by subject CN because aliases differ between vendors and
-# versions; roots that are not present are simply skipped. This server never
-# makes TLS connections.
-RUN set -eu; \
-	cacerts="${JAVA_HOME}/lib/security/cacerts"; \
-	distrusted='^Owner: CN=(emSign Root CA - G1|emSign Root CA - G2|emSign ECC Root CA - G3|AAA Certificate Services),'; \
-	list() { \
-		keytool -list -v -keystore "${cacerts}" -storepass changeit \
-			| awk -v re="${distrusted}" '/^Alias name: /{alias=substr($0, 13)} $0 ~ re {print alias}'; \
-	}; \
-	list | while IFS= read -r alias; do \
-		echo "removing: ${alias}"; \
-		keytool -delete -keystore "${cacerts}" -storepass changeit -alias "${alias}"; \
-	done; \
-	test -z "$(list)"
 
 # Let the non-root user bind port 25. Docker (20.10+) allows that anyway, but
 # Podman and Kubernetes do not, so grant CAP_NET_BIND_SERVICE to java itself.

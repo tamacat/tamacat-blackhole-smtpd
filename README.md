@@ -142,9 +142,6 @@ is installed. apk removes them itself, so the package database stays
 accurate for vulnerability scanners. The image therefore has no package
 manager; extend it from an earlier build stage if you need one.
 
-The roots of the compromised eMudhra CAs (CVE-2026-91403, CVE-2026-114820,
-https://openjdk.org/emudhra) are removed from the runtime's `cacerts`.
-
 When a Java security release is out (quarterly, the third Tuesday of
 January / April / July / October), run the workflow manually to publish
 without waiting for the weekly build.
